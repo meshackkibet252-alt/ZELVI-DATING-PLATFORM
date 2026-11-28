@@ -644,4 +644,318 @@
     padding: 23px 16px;
   }
 }
+/* =========================================
+   ZELVI DISCOVER PEOPLE
+========================================= */
 
+.discovery-section {
+  width: 100%;
+  padding-bottom: 35px;
+}
+
+.discovery-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.discovery-heading h1 {
+  margin: 9px 0;
+  font-size: clamp(27px, 3vw, 36px);
+  color: #183b32;
+}
+
+.discovery-heading p {
+  color: #77847e;
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+.discovery-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.discovery-filters button {
+  border: 1px solid #e2eae5;
+  background: #fff;
+  color: #52645b;
+  padding: 11px 20px;
+  border-radius: 30px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.discovery-filters button:hover,
+.discovery-filters button.active {
+  background: #174d3b;
+  color: #fff;
+  border-color: #174d3b;
+}
+
+.discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.discovery-card {
+  min-width: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e9eee9;
+  border-radius: 18px;
+  box-shadow: 0 5px 22px rgba(25, 55, 42, 0.055);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.discovery-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(25, 55, 42, 0.11);
+}
+
+.discovery-photo {
+  height: 270px;
+  position: relative;
+  overflow: hidden;
+  background: #edf3ee;
+}
+
+.discovery-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.discovery-photo-placeholder {
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 85px;
+  font-weight: 700;
+  color: #174d3b;
+  background: linear-gradient(135deg, #e4efe7, #c8ddcf);
+}
+
+.discovery-age {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  padding: 7px 13px;
+  color: #fff;
+  background: rgba(20, 48, 37, 0.82);
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.discovery-card-content {
+  padding: 21px;
+}
+
+.discovery-card-content h3 {
+  margin: 0 0 8px;
+  color: #193b30;
+  font-size: 22px;
+}
+
+.discovery-location {
+  color: #829087;
+  font-size: 13px;
+  margin-bottom: 13px;
+}
+
+.discovery-location span {
+  margin-right: 5px;
+}
+
+.discovery-bio {
+  color: #64736a;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.discovery-interests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 15px 0 19px;
+}
+
+.discovery-interests span {
+  background: #eef5ef;
+  color: #37664d;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.discovery-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.discovery-actions button {
+  flex: 1;
+  min-height: 43px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.discovery-like-button {
+  background: #174d3b;
+  color: #fff;
+}
+
+.discovery-like-button:hover {
+  background: #23694e;
+}
+
+.discovery-friend-button {
+  background: #eef5ef;
+  color: #24563e;
+}
+
+.discovery-friend-button:hover {
+  background: #dcebe0;
+}
+
+.discovery-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.discovery-state {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 35px 20px;
+  background: #fff;
+  border: 1px solid #e9eee9;
+  border-radius: 18px;
+}
+
+.discovery-state h3 {
+  color: #193b30;
+  margin: 15px 0 8px;
+}
+
+.discovery-state p {
+  max-width: 430px;
+  color: #829087;
+  line-height: 1.7;
+}
+
+.discovery-empty-icon {
+  font-size: 48px;
+  color: #39765a;
+}
+
+.discovery-spinner {
+  width: 38px;
+  height: 38px;
+  border: 4px solid #e2eee5;
+  border-top-color: #174d3b;
+  border-radius: 50%;
+  animation: discovery-spin 0.8s linear infinite;
+}
+
+@keyframes discovery-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.discovery-retry-button {
+  margin-top: 15px;
+  border: none;
+  border-radius: 9px;
+  padding: 12px 20px;
+  background: #174d3b;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.discovery-success,
+.discovery-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 17px;
+  margin-bottom: 20px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+
+.discovery-success {
+  color: #236344;
+  background: #eaf6ed;
+}
+
+.discovery-error {
+  color: #a13c3c;
+  background: #fff0f0;
+}
+
+.discovery-success button,
+.discovery-error button {
+  border: none;
+  background: transparent;
+  font-size: 21px;
+  cursor: pointer;
+  color: inherit;
+}
+
+/* Tablet and mobile */
+@media (max-width: 750px) {
+  .discovery-grid {
+    grid-template-columns: 1fr;
+    gap: 19px;
+  }
+
+  .discovery-photo {
+    height: 310px;
+  }
+}
+
+@media (max-width: 480px) {
+  .discovery-heading h1 {
+    font-size: 27px;
+  }
+
+  .discovery-filters {
+    gap: 7px;
+  }
+
+  .discovery-filters button {
+    padding: 9px 13px;
+    font-size: 12px;
+  }
+
+  .discovery-photo {
+    height: 260px;
+  }
+
+  .discovery-card-content {
+    padding: 17px;
+  }
+}
