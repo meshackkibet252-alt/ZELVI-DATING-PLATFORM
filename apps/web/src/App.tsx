@@ -6,7 +6,13 @@ import { useAuth } from './lib/AuthContext'
 import ProfileSetup from './ProfileSetup'
 import Dashboard from './Dashboard'
 
-type Screen = 'home' | 'login' | 'register' | 'verify' | 'dashboard' | 'profile'
+type Screen =
+  | 'home'
+  | 'login'
+  | 'register'
+  | 'verify'
+  | 'dashboard'
+  | 'profile'
 
 interface RegistrationResponse {
   message: string
@@ -19,7 +25,7 @@ interface VerificationRequestResponse {
 }
 
 function App() {
-  const { user, profile, loading, isAuthenticated, login, logout } = useAuth()
+  const { loading, isAuthenticated, login } = useAuth()
 
   const [screen, setScreen] = useState<Screen>('home')
   const [error, setError] = useState('')
@@ -35,6 +41,7 @@ function App() {
   const [countryCode, setCountryCode] = useState('')
   const [verificationUrl, setVerificationUrl] = useState('')
 
+  // Handle email verification links
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get('token')
 
@@ -55,6 +62,7 @@ function App() {
     }
   }, [])
 
+  // Redirect authenticated users to their dashboard
   useEffect(() => {
     if (isAuthenticated) {
       setScreen('dashboard')
@@ -68,6 +76,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // Login
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
@@ -85,6 +94,7 @@ function App() {
     }
   }
 
+  // Registration
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
@@ -126,6 +136,7 @@ function App() {
     }
   }
 
+  // Resend verification email
   async function resendVerification() {
     setError('')
     setSuccess('')
@@ -144,69 +155,46 @@ function App() {
       setSuccess(response.message)
       setVerificationUrl(response.verificationUrl || '')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to resend instructions.')
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to resend instructions.',
+      )
     } finally {
       setBusy(false)
     }
   }
 
-  function handleLogout() {
-    logout()
-    setEmail('')
-    setPassword('')
-    navigate('home')
-  }
-
+  // Loading screen
   if (loading) {
     return (
       <div className="app-loading">
-        <span className="logo">ZELVI<span>.</span></span>
+        <span className="logo">
+          ZELVI<span>.</span>
+        </span>
         <p>Preparing your experience...</p>
       </div>
     )
   }
 
+  // New member dashboard
   if (screen === 'dashboard' && isAuthenticated) {
-  return <Dashboard />
-}
-      <main className="member-dashboard">
-        <nav className="navbar">
-          <a className="logo" href="#" onClick={event => event.preventDefault()}>
-            ZELVI<span>.</span>
-          </a>
-          <button className="auth-secondary" onClick={handleLogout}>
-            Log out
-          </button>
-        </nav>
-
-        <section className="dashboard-welcome">
-          <span className="eyebrow">WELCOME TO YOUR WORLD</span>
-          <h1>Hello, {profile?.displayName || user?.email}.</h1>
-          <p>Your next meaningful connection starts here.</p>
-
-          <div className="dashboard-placeholder">
-            <div className="dashboard-icon">â™¡</div>
-            <h2>Your ZELVI journey begins.</h2>
-            <p>
-              Your account is active. We're building your discovery,
-              matches and messaging experience.
-            </p>
-            <button className="primary-button" onClick={() => navigate('profile')}>
-              Complete your profile →
-            </button>
-          </div>
-        </section>
-      </main>
-    )
+    return <Dashboard />
   }
 
+  // Profile setup
   if (screen === 'profile' && isAuthenticated) {
     return (
       <main className="member-dashboard">
         <nav className="navbar">
-          <a className="logo" href="#" onClick={event => event.preventDefault()}>
+          <a
+            className="logo"
+            href="#"
+            onClick={event => event.preventDefault()}
+          >
             ZELVI<span>.</span>
           </a>
+
           <button
             className="auth-secondary"
             onClick={() => navigate('dashboard')}
@@ -214,55 +202,82 @@ function App() {
             ← Back to dashboard
           </button>
         </nav>
+
         <ProfileSetup />
       </main>
     )
   }
-  if (screen === 'login' || screen === 'register' || screen === 'verify') {
+
+  // Login, registration and verification pages
+  if (
+    screen === 'login' ||
+    screen === 'register' ||
+    screen === 'verify'
+  ) {
     return (
       <main className="auth-page">
         <header className="auth-header">
-          <a className="logo" href="#" onClick={event => {
-            event.preventDefault()
-            navigate('home')
-          }}>
+          <a
+            className="logo"
+            href="#"
+            onClick={event => {
+              event.preventDefault()
+              navigate('home')
+            }}
+          >
             ZELVI<span>.</span>
           </a>
-          <button className="auth-back" onClick={() => navigate('home')}>
-            â† Back to home
+
+          <button
+            className="auth-back"
+            onClick={() => navigate('home')}
+          >
+            ← Back to home
           </button>
         </header>
 
         <section className="auth-layout">
           <div className="auth-story">
             <span className="eyebrow">YOUR WORLD. YOUR PEOPLE.</span>
+
             <h1>
               Every meaningful connection has a beginning.
             </h1>
+
             <p>
               Meet people across borders, discover shared interests
               and make room for something meaningful.
             </p>
+
             <div className="auth-story-note">
-              <span>â™¡</span>
+              <span>♡</span>
+
               <div>
                 <strong>Find your people.</strong>
-                <small>Friendship, dating and genuine connections.</small>
+                <small>
+                  Friendship, dating and genuine connections.
+                </small>
               </div>
             </div>
           </div>
 
           <div className="auth-card">
+            {/* LOGIN */}
             {screen === 'login' && (
               <>
                 <span className="eyebrow">WELCOME BACK</span>
+
                 <h2>Log in to ZELVI</h2>
+
                 <p className="auth-description">
                   Continue your journey and reconnect with your people.
                 </p>
 
                 <form onSubmit={handleLogin}>
-                  <label htmlFor="login-email">Email address</label>
+                  <label htmlFor="login-email">
+                    Email address
+                  </label>
+
                   <input
                     id="login-email"
                     type="email"
@@ -273,7 +288,10 @@ function App() {
                     required
                   />
 
-                  <label htmlFor="login-password">Password</label>
+                  <label htmlFor="login-password">
+                    Password
+                  </label>
+
                   <div className="password-field">
                     <input
                       id="login-password"
@@ -284,40 +302,64 @@ function App() {
                       autoComplete="current-password"
                       required
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)}>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
                       {showPassword ? 'Hide' : 'Show'}
                     </button>
                   </div>
 
-                  {error && <div className="auth-error">{error}</div>}
-                  {success && <div className="auth-success">{success}</div>}
+                  {error && (
+                    <div className="auth-error">{error}</div>
+                  )}
 
-                  <button className="auth-submit" type="submit" disabled={busy}>
+                  {success && (
+                    <div className="auth-success">{success}</div>
+                  )}
+
+                  <button
+                    className="auth-submit"
+                    type="submit"
+                    disabled={busy}
+                  >
                     {busy ? 'Logging in...' : 'Log in'}
                   </button>
                 </form>
 
                 <p className="auth-switch">
                   Don't have an account?{' '}
-                  <button onClick={() => navigate('register')}>Join ZELVI</button>
+                  <button onClick={() => navigate('register')}>
+                    Join ZELVI
+                  </button>
                 </p>
+
                 <p className="auth-switch">
                   Need to verify your email?{' '}
-                  <button onClick={() => navigate('verify')}>Verify email</button>
+                  <button onClick={() => navigate('verify')}>
+                    Verify email
+                  </button>
                 </p>
               </>
             )}
 
+            {/* REGISTRATION */}
             {screen === 'register' && (
               <>
                 <span className="eyebrow">START YOUR JOURNEY</span>
+
                 <h2>Create your account</h2>
+
                 <p className="auth-description">
                   Join ZELVI and start discovering meaningful connections.
                 </p>
 
                 <form onSubmit={handleRegister}>
-                  <label htmlFor="display-name">Your name</label>
+                  <label htmlFor="display-name">
+                    Your name
+                  </label>
+
                   <input
                     id="display-name"
                     value={displayName}
@@ -329,7 +371,10 @@ function App() {
                     required
                   />
 
-                  <label htmlFor="register-email">Email address</label>
+                  <label htmlFor="register-email">
+                    Email address
+                  </label>
+
                   <input
                     id="register-email"
                     type="email"
@@ -340,7 +385,10 @@ function App() {
                     required
                   />
 
-                  <label htmlFor="register-password">Create password</label>
+                  <label htmlFor="register-password">
+                    Create password
+                  </label>
+
                   <div className="password-field">
                     <input
                       id="register-password"
@@ -353,12 +401,19 @@ function App() {
                       autoComplete="new-password"
                       required
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)}>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
                       {showPassword ? 'Hide' : 'Show'}
                     </button>
                   </div>
 
-                  <label htmlFor="date-of-birth">Date of birth</label>
+                  <label htmlFor="date-of-birth">
+                    Date of birth
+                  </label>
+
                   <input
                     id="date-of-birth"
                     type="date"
@@ -370,13 +425,18 @@ function App() {
                         new Date().getUTCMonth(),
                         new Date().getUTCDate(),
                       ),
-                    ).toISOString().slice(0, 10)}
+                    )
+                      .toISOString()
+                      .slice(0, 10)}
                     required
                   />
 
                   <div className="auth-field-row">
                     <div>
-                      <label htmlFor="country">Country</label>
+                      <label htmlFor="country">
+                        Country
+                      </label>
+
                       <input
                         id="country"
                         value={country}
@@ -386,12 +446,18 @@ function App() {
                         required
                       />
                     </div>
+
                     <div>
-                      <label htmlFor="country-code">Country code</label>
+                      <label htmlFor="country-code">
+                        Country code
+                      </label>
+
                       <input
                         id="country-code"
                         value={countryCode}
-                        onChange={event => setCountryCode(event.target.value.toUpperCase())}
+                        onChange={event =>
+                          setCountryCode(event.target.value.toUpperCase())
+                        }
                         placeholder="KE"
                         minLength={2}
                         maxLength={2}
@@ -406,36 +472,56 @@ function App() {
                     account, you agree to use the platform respectfully.
                   </p>
 
-                  {error && <div className="auth-error">{error}</div>}
-                  {success && <div className="auth-success">{success}</div>}
+                  {error && (
+                    <div className="auth-error">{error}</div>
+                  )}
 
-                  <button className="auth-submit" type="submit" disabled={busy}>
+                  {success && (
+                    <div className="auth-success">{success}</div>
+                  )}
+
+                  <button
+                    className="auth-submit"
+                    type="submit"
+                    disabled={busy}
+                  >
                     {busy ? 'Creating account...' : 'Create my account'}
                   </button>
                 </form>
 
                 <p className="auth-switch">
                   Already a member?{' '}
-                  <button onClick={() => navigate('login')}>Log in</button>
+                  <button onClick={() => navigate('login')}>
+                    Log in
+                  </button>
                 </p>
               </>
             )}
 
+            {/* EMAIL VERIFICATION */}
             {screen === 'verify' && (
               <>
-                <div className="verification-icon">âœ‰</div>
+                <div className="verification-icon">✉</div>
+
                 <span className="eyebrow">ONE MORE STEP</span>
+
                 <h2>Verify your email</h2>
+
                 <p className="auth-description">
                   Your account needs email verification before you can log in.
                   Enter the email address you registered with.
                 </p>
 
-                <form onSubmit={event => {
-                  event.preventDefault()
-                  void resendVerification()
-                }}>
-                  <label htmlFor="verification-email">Email address</label>
+                <form
+                  onSubmit={event => {
+                    event.preventDefault()
+                    void resendVerification()
+                  }}
+                >
+                  <label htmlFor="verification-email">
+                    Email address
+                  </label>
+
                   <input
                     id="verification-email"
                     type="email"
@@ -445,25 +531,44 @@ function App() {
                     required
                   />
 
-                  {error && <div className="auth-error">{error}</div>}
-                  {success && <div className="auth-success">{success}</div>}
+                  {error && (
+                    <div className="auth-error">{error}</div>
+                  )}
+
+                  {success && (
+                    <div className="auth-success">{success}</div>
+                  )}
 
                   {verificationUrl && (
                     <div className="verification-link">
                       <strong>Development verification link</strong>
-                      <a href={verificationUrl}>Verify my email address â†—</a>
-                      <small>This link is available only in local development.</small>
+
+                      <a href={verificationUrl}>
+                        Verify my email address →
+                      </a>
+
+                      <small>
+                        This link is available only in local development.
+                      </small>
                     </div>
                   )}
 
-                  <button className="auth-submit" type="submit" disabled={busy}>
-                    {busy ? 'Preparing...' : 'Send verification instructions'}
+                  <button
+                    className="auth-submit"
+                    type="submit"
+                    disabled={busy}
+                  >
+                    {busy
+                      ? 'Preparing...'
+                      : 'Send verification instructions'}
                   </button>
                 </form>
 
                 <p className="auth-switch">
                   Already verified?{' '}
-                  <button onClick={() => navigate('login')}>Log in</button>
+                  <button onClick={() => navigate('login')}>
+                    Log in
+                  </button>
                 </p>
               </>
             )}
@@ -471,17 +576,24 @@ function App() {
         </section>
 
         <footer className="auth-footer">
-          <span>Â© 2026 ZELVI. All rights reserved.</span>
+          <span>© 2026 ZELVI. All rights reserved.</span>
           <span>Find your people.</span>
         </footer>
       </main>
     )
   }
 
+  // Public homepage
   return (
     <main>
       <nav className="navbar">
-        <a className="logo" href="#">ZELVI<span>.</span></a>
+        <a
+          className="logo"
+          href="#"
+          onClick={event => event.preventDefault()}
+        >
+          ZELVI<span>.</span>
+        </a>
 
         <div className="nav-links">
           <a href="#how-it-works">How it works</a>
@@ -491,50 +603,102 @@ function App() {
         </div>
 
         <div className="nav-actions">
-          <button className="login" onClick={() => navigate('login')}>Log in</button>
-          <button className="signup" onClick={() => navigate('register')}>Join ZELVI</button>
+          <button
+            className="login"
+            onClick={() => navigate('login')}
+          >
+            Log in
+          </button>
+
+          <button
+            className="signup"
+            onClick={() => navigate('register')}
+          >
+            Join ZELVI
+          </button>
         </div>
       </nav>
 
       <section className="hero">
         <div className="hero-content">
           <span className="eyebrow">YOUR WORLD. YOUR PEOPLE.</span>
-          <h1>Meaningful connections <span>start here.</span></h1>
+
+          <h1>
+            Meaningful connections <span>start here.</span>
+          </h1>
+
           <p>
             Meet new friends, discover meaningful relationships,
             and connect with people who make life more interesting.
           </p>
 
           <div className="hero-actions">
-            <button onClick={() => navigate('register')} className="primary-button">
-              Create your free account â†—
+            <button
+              onClick={() => navigate('register')}
+              className="primary-button"
+            >
+              Create your free account →
             </button>
-            <a href="#how-it-works" className="secondary-button">
+
+            <a
+              href="#how-it-works"
+              className="secondary-button"
+            >
               Discover how it works
             </a>
           </div>
 
           <div className="social-proof">
             <div className="avatar-stack">
-              <span>J</span><span>M</span><span>A</span><span>K</span>
+              <span>J</span>
+              <span>M</span>
+              <span>A</span>
+              <span>K</span>
             </div>
+
             <p>
               <strong>Your next connection is waiting.</strong>
-              <br />Join a world of possibilities.
+              <br />
+              Join a world of possibilities.
             </p>
           </div>
         </div>
 
         <div className="hero-visual global-visual">
           <div className="photo-collage">
-            <img className="portrait portrait-main" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85" alt="Portrait of a woman" />
-            <img className="portrait portrait-top" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=85" alt="Portrait of a man" />
-            <img className="portrait portrait-left" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=500&q=85" alt="Portrait of a woman" />
-            <img className="portrait portrait-right" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=85" alt="Portrait of a man" />
-            <img className="portrait portrait-bottom" src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=500&q=85" alt="Portrait of a woman" />
+            <img
+              className="portrait portrait-main"
+              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85"
+              alt="Portrait of a woman"
+            />
+
+            <img
+              className="portrait portrait-top"
+              src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=85"
+              alt="Portrait of a man"
+            />
+
+            <img
+              className="portrait portrait-left"
+              src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=500&q=85"
+              alt="Portrait of a woman"
+            />
+
+            <img
+              className="portrait portrait-right"
+              src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=85"
+              alt="Portrait of a man"
+            />
+
+            <img
+              className="portrait portrait-bottom"
+              src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=500&q=85"
+              alt="Portrait of a woman"
+            />
 
             <div className="global-label">
-              <span>ðŸŒ</span>
+              <span>🌍</span>
+
               <div>
                 <strong>One world. Many connections.</strong>
                 <small>Meet people across cultures.</small>
@@ -542,7 +706,8 @@ function App() {
             </div>
 
             <div className="floating-card match-card">
-              <span className="heart-icon">â™¥</span>
+              <span className="heart-icon">♥</span>
+
               <div>
                 <strong>Something meaningful</strong>
                 <small>It starts with a connection.</small>
@@ -553,15 +718,32 @@ function App() {
       </section>
 
       <section className="stats">
-        <div><strong>01</strong><span>Create your profile</span></div>
-        <div><strong>02</strong><span>Discover people</span></div>
-        <div><strong>03</strong><span>Make connections</span></div>
-        <div><strong>04</strong><span>Build relationships</span></div>
+        <div>
+          <strong>01</strong>
+          <span>Create your profile</span>
+        </div>
+
+        <div>
+          <strong>02</strong>
+          <span>Discover people</span>
+        </div>
+
+        <div>
+          <strong>03</strong>
+          <span>Make connections</span>
+        </div>
+
+        <div>
+          <strong>04</strong>
+          <span>Build relationships</span>
+        </div>
       </section>
 
       <section className="intro-section" id="how-it-works">
         <span className="eyebrow">CONNECTION WITHOUT BORDERS</span>
+
         <h2>More than just meeting people.</h2>
+
         <p>
           Whether you are looking for friendship or romance,
           ZELVI gives you a place to start something real.
@@ -569,17 +751,33 @@ function App() {
 
         <div className="feature-grid">
           <article className="feature-card friendship" id="friendship">
-            <span className="feature-icon">âœ¦</span>
+            <span className="feature-icon">✦</span>
+
             <h3>Find your people.</h3>
-            <p>Discover people with shared interests, make friends, and grow your social circle around the world.</p>
-            <button onClick={() => navigate('register')}>Explore friendship â†—</button>
+
+            <p>
+              Discover people with shared interests, make friends,
+              and grow your social circle around the world.
+            </p>
+
+            <button onClick={() => navigate('register')}>
+              Explore friendship →
+            </button>
           </article>
 
           <article className="feature-card dating" id="dating">
-            <span className="feature-icon">â™¥</span>
+            <span className="feature-icon">♥</span>
+
             <h3>Find meaningful love.</h3>
-            <p>Meet people who share your relationship goals and discover where a genuine connection can lead.</p>
-            <button onClick={() => navigate('register')}>Explore dating â†—</button>
+
+            <p>
+              Meet people who share your relationship goals and
+              discover where a genuine connection can lead.
+            </p>
+
+            <button onClick={() => navigate('register')}>
+              Explore dating →
+            </button>
           </article>
         </div>
       </section>
@@ -587,33 +785,49 @@ function App() {
       <section className="safety-section" id="safety">
         <div>
           <span className="eyebrow">CONNECTION WITH CONFIDENCE</span>
+
           <h2>Your experience matters.</h2>
+
           <p>
             Your privacy, safety, and control are important.
             ZELVI is being built with tools to help members manage
             their connections and report inappropriate behaviour.
           </p>
         </div>
-        <div className="safety-symbol">â™¡</div>
+
+        <div className="safety-symbol">♡</div>
       </section>
 
       <section className="final-cta" id="signup">
         <span className="eyebrow">YOUR STORY STARTS HERE</span>
+
         <h2>Someone out there is waiting to meet you.</h2>
+
         <p>Make your next connection a meaningful one.</p>
-        <button onClick={() => navigate('register')} className="primary-button">
-          Join ZELVI for free â†—
+
+        <button
+          onClick={() => navigate('register')}
+          className="primary-button"
+        >
+          Join ZELVI for free →
         </button>
       </section>
 
       <footer>
-        <a className="logo" href="#">ZELVI<span>.</span></a>
+        <a
+          className="logo"
+          href="#"
+          onClick={event => event.preventDefault()}
+        >
+          ZELVI<span>.</span>
+        </a>
+
         <p>Find your people.</p>
-        <small>Â© 2026 ZELVI. All rights reserved.</small>
+
+        <small>© 2026 ZELVI. All rights reserved.</small>
       </footer>
     </main>
   )
 }
 
 export default App
-
