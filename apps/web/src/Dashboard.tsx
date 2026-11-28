@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from './lib/AuthContext'
 import { apiRequest } from './lib/api'
+import ProfileSetup from './ProfileSetup'
 import './Dashboard.css'
 
 type DashboardSection =
@@ -117,7 +118,7 @@ function Dashboard() {
       }
     }
 
-    loadProfiles()
+    void loadProfiles()
 
     return () => {
       cancelled = true
@@ -511,15 +512,19 @@ function Dashboard() {
           </section>
         )}
 
+        {activeSection === 'profile' && (
+          <ProfileSetup />
+        )}
+
         {activeSection !== 'overview' &&
-          activeSection !== 'discover' && (
+          activeSection !== 'discover' &&
+          activeSection !== 'profile' && (
             <section className="dashboard-placeholder">
               <span className="panel-eyebrow">COMING UP</span>
               <h1>
                 {activeSection === 'likes' && 'Your likes'}
                 {activeSection === 'messages' && 'Your messages'}
                 {activeSection === 'connections' && 'Your connections'}
-                {activeSection === 'profile' && 'Your profile'}
                 {activeSection === 'settings' && 'Account settings'}
               </h1>
               <p>
