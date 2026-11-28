@@ -4,6 +4,7 @@ import './App.css'
 import { apiRequest } from './lib/api'
 import { useAuth } from './lib/AuthContext'
 import ProfileSetup from './ProfileSetup'
+import Dashboard from './Dashboard'
 
 type Screen = 'home' | 'login' | 'register' | 'verify' | 'dashboard' | 'profile'
 
@@ -166,7 +167,8 @@ function App() {
   }
 
   if (screen === 'dashboard' && isAuthenticated) {
-    return (
+  return <Dashboard />
+}
       <main className="member-dashboard">
         <nav className="navbar">
           <a className="logo" href="#" onClick={event => event.preventDefault()}>
