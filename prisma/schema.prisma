@@ -63,6 +63,7 @@ enum ReportStatus {
   RESOLVED
   DISMISSED
 }
+
 enum PaymentStatus {
   PENDING
   SUCCESS
@@ -70,10 +71,23 @@ enum PaymentStatus {
   ABANDONED
   REVERSED
 }
+
 enum NotificationType {
   LIKE_RECEIVED
   MATCH_CREATED
   MESSAGE_RECEIVED
+}
+enum CallType {
+  VOICE
+  VIDEO
+}
+
+enum CallStatus {
+  RINGING
+  ACCEPTED
+  REJECTED
+  ENDED
+  MISSED
 }
 
 model User {
@@ -86,8 +100,8 @@ model User {
 
   profile            Profile?
   creditTransactions CreditTransaction[]
-payments Payment[]
-notifications Notification[]
+  payments           Payment[]
+  notifications      Notification[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -114,7 +128,7 @@ model Profile {
 
   photos              ProfilePhoto[]
   discoveryPreference DiscoveryPreference?
-notificationsSent Notification[] @relation("NotificationActor")
+  notificationsSent   Notification[]       @relation("NotificationActor")
 
   sentLikes     ProfileLike[] @relation("SentLikes")
   receivedLikes ProfileLike[] @relation("ReceivedLikes")
@@ -127,6 +141,8 @@ notificationsSent Notification[] @relation("NotificationActor")
 
   reportsMade     ProfileReport[] @relation("ReportAuthor")
   reportsReceived ProfileReport[] @relation("ReportedProfile")
+  callsInitiated  CallSession[]   @relation("CallCaller")
+  callsReceived   CallSession[]   @relation("CallRecipient")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -315,19 +331,20 @@ model Message {
   @@index([conversationId, createdAt])
   @@index([senderProfileId, createdAt])
 }
+
 model Payment {
   id                   String        @id @default(cuid())
   userId               String
   reference            String        @unique
   amountKobo           Int
   currency             String        @default("KES")
-  credits              Int            @default(20)
-  status               PaymentStatus  @default(PENDING)
-  gatewayTransactionId String?        @unique
+  credits              Int           @default(20)
+  status               PaymentStatus @default(PENDING)
+  gatewayTransactionId String?       @unique
   channel              String?
   paidAt               DateTime?
   failureReason        String?
-  idempotencyKey       String?        @unique
+  idempotencyKey       String?       @unique
 
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
@@ -337,6 +354,7 @@ model Payment {
   @@index([userId, createdAt])
   @@index([status, createdAt])
 }
+
 model Notification {
   id             String           @id @default(cuid())
   userId         String
@@ -350,10 +368,28 @@ model Notification {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
- actorProfile Profile? @relation("NotificationActor", fields: [actorProfileId], references: [id], onDelete: SetNull)
-  createdAt DateTime @default(now())
+  actorProfile Profile? @relation("NotificationActor", fields: [actorProfileId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
 
   @@index([userId, readAt, createdAt])
   @@index([actorProfileId])
   @@index([type, createdAt])
+}
+model CallSession {
+  id                 String     @id @default(cuid())
+  callerProfileId    String
+  recipientProfileId String
+  roomName           String     @unique
+  type               CallType
+  status             CallStatus @default(RINGING)
+  startedAt          DateTime?
+  endedAt            DateTime?
+  caller             Profile    @relation("CallCaller", fields: [callerProfileId], references: [id], onDelete: Cascade)
+  recipient          Profile    @relation("CallRecipient", fields: [recipientProfileId], references: [id], onDelete: Cascade)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@index([callerProfileId, createdAt])
+  @@index([recipientProfileId, createdAt])
+  @@index([status, createdAt])
 }

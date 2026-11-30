@@ -16,6 +16,7 @@ import { registerMatchingRoutes } from './matching.js'
 import { registerMessagingRoutes } from './messaging.js'
 import { registerWalletRoutes } from './wallet.js'
 import { registerNotificationRoutes } from './notifications.js'
+import { registerCallRoutes } from './calls.js'
 import { configureSocket } from './socket.js'
 
 const app = Fastify({
@@ -86,6 +87,7 @@ async function startServer() {
   await registerMessagingRoutes(app)
   await registerWalletRoutes(app)
   await registerNotificationRoutes(app)
+  await registerCallRoutes(app)
 
   // Real-time messaging
   configureSocket(app)

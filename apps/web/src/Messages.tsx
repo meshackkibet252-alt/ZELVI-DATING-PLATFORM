@@ -1,7 +1,8 @@
-
+﻿
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from './lib/AuthContext'
 import { apiRequest } from './lib/api'
+import CallInterface from './CallInterface'
 import './Messages.css'
 
 interface Message {
@@ -57,6 +58,32 @@ interface JoinResponse {
   success: boolean
   error?: string
 }
+interface CallCredentials {
+  callId: string
+  type: 'VOICE' | 'VIDEO'
+  status: string
+  roomName: string
+  serverUrl: string
+  participantToken: string
+}
+interface IncomingCall {
+  callId: string
+  callerProfileId: string
+  callerName: string
+  type: 'VOICE' | 'VIDEO'
+  createdAt: string
+}
+interface CallStartedResponse {
+  call: {
+    id: string
+    type: 'VOICE' | 'VIDEO'
+    status: string
+    recipientProfileId: string
+    roomName: string
+  }
+  serverUrl: string
+  participantToken: string
+}
 
 function formatTime(value: string): string {
   return new Date(value).toLocaleTimeString([], {
@@ -95,6 +122,11 @@ export default function Messages() {
   const [error, setError] = useState('')
   const [credits, setCredits] = useState<number | null>(null)
   const [socketConnected, setSocketConnected] = useState(false)
+  const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null)
+  const [outgoingCall, setOutgoingCall] = useState<{ callId: string; type: 'VOICE' | 'VIDEO'; recipientName: string } | null>(null)
+  const [callCredentials, setCallCredentials] = useState<CallCredentials | null>(null)
+  const [callBusy, setCallBusy] = useState(false)
+  const [callError, setCallError] = useState('')
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const activeConversationRef = useRef<string | null>(null)
@@ -314,11 +346,130 @@ export default function Messages() {
     }
   }, [socket, appendMessage, loadConversations])
 
+  // Listen for incoming and outgoing call events.
+  useEffect(() => {
+    if (!socket) return
+    const onIncomingCall = (call: IncomingCall) => {
+      setIncomingCall(call)
+      setCallError('')
+    }
+    const onCallAccepted = async (event: {
+      callId: string
+      recipientProfileId: string
+      recipientName: string
+    }) => {
+      if (!outgoingCall || outgoingCall.callId !== event.callId) return
+      try {
+        const credentials = await apiRequest<CallCredentials>(
+          `/api/calls/${encodeURIComponent(event.callId)}/token`,
+          { method: 'POST' },
+        )
+        setCallCredentials(credentials)
+        setOutgoingCall(null)
+      } catch (err) {
+        setCallError(
+          err instanceof Error ? err.message : 'Unable to join the call.',
+        )
+        setOutgoingCall(null)
+      }
+    }
+    const onCallRejected = (event: { callId: string }) => {
+      if (outgoingCall?.callId === event.callId) {
+        setOutgoingCall(null)
+        setCallError('Your call was declined.')
+      }
+    }
+    const onCallEnded = (event: { callId: string; status?: string }) => {
+      if (outgoingCall?.callId === event.callId) {
+        setOutgoingCall(null)
+      }
+      if (incomingCall?.callId === event.callId) {
+        setIncomingCall(null)
+      }
+      if (callCredentials?.callId === event.callId) {
+        setCallCredentials(null)
+      }
+    }
+    socket.on('call:incoming', onIncomingCall)
+    socket.on('call:accepted', onCallAccepted)
+    socket.on('call:rejected', onCallRejected)
+    socket.on('call:ended', onCallEnded)
+    return () => {
+      socket.off('call:incoming', onIncomingCall)
+      socket.off('call:accepted', onCallAccepted)
+      socket.off('call:rejected', onCallRejected)
+      socket.off('call:ended', onCallEnded)
+    }
+  }, [socket, outgoingCall, incomingCall, callCredentials])
   // Scroll when new messages arrive.
   useEffect(() => {
     scrollToBottom()
   }, [messages])
 
+  async function startCall(type: 'VOICE' | 'VIDEO') {
+    if (!activeConversation || callBusy || outgoingCall || callCredentials) return
+    try {
+      setCallBusy(true)
+      setCallError('')
+      const response = await apiRequest<CallStartedResponse>(
+        '/api/calls',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            recipientProfileId: activeConversation.otherProfile.id,
+            type,
+          }),
+        },
+      )
+      setOutgoingCall({
+        callId: response.call.id,
+        type,
+        recipientName: activeConversation.otherProfile.displayName,
+      })
+    } catch (err) {
+      setCallError(
+        err instanceof Error ? err.message : 'Unable to start the call.',
+      )
+    } finally {
+      setCallBusy(false)
+    }
+  }
+  async function acceptIncomingCall() {
+    if (!incomingCall || callBusy) return
+    try {
+      setCallBusy(true)
+      setCallError('')
+      const credentials = await apiRequest<CallCredentials>(
+        `/api/calls/${encodeURIComponent(incomingCall.callId)}/accept`,
+        { method: 'POST' },
+      )
+      setCallCredentials(credentials)
+      setIncomingCall(null)
+    } catch (err) {
+      setCallError(
+        err instanceof Error ? err.message : 'Unable to accept the call.',
+      )
+    } finally {
+      setCallBusy(false)
+    }
+  }
+  async function rejectIncomingCall() {
+    if (!incomingCall || callBusy) return
+    try {
+      setCallBusy(true)
+      await apiRequest(
+        `/api/calls/${encodeURIComponent(incomingCall.callId)}/reject`,
+        { method: 'POST' },
+      )
+      setIncomingCall(null)
+    } catch (err) {
+      setCallError(
+        err instanceof Error ? err.message : 'Unable to reject the call.',
+      )
+    } finally {
+      setCallBusy(false)
+    }
+  }
   async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -412,11 +563,37 @@ export default function Messages() {
             onClick={() => setError('')}
             aria-label="Dismiss error"
           >
-            ×
+            Ã—
           </button>
         </div>
       )}
 
+      {callError && (
+        <div className="messages-error">
+          {callError}
+          <button type="button" onClick={() => setCallError('')} aria-label="Dismiss call error">
+            ×
+          </button>
+        </div>
+      )}
+      {incomingCall && (
+        <div className="messages-error">
+          <strong>
+            Incoming {incomingCall.type === 'VIDEO' ? 'video' : 'voice'} call from {incomingCall.callerName}
+          </strong>
+          <button type="button" disabled={callBusy} onClick={() => void acceptIncomingCall()}>
+            Accept
+          </button>
+          <button type="button" disabled={callBusy} onClick={() => void rejectIncomingCall()}>
+            Reject
+          </button>
+        </div>
+      )}
+      {outgoingCall && (
+        <div className="messages-error">
+          Calling {outgoingCall.recipientName} — waiting for them to answer...
+        </div>
+      )}
       <div className="messages-layout">
         <aside className="conversation-sidebar">
           <div className="conversation-sidebar-heading">
@@ -430,7 +607,7 @@ export default function Messages() {
             </div>
           ) : conversations.length === 0 ? (
             <div className="messages-empty">
-              <div className="messages-empty-icon">♡</div>
+              <div className="messages-empty-icon">â™¡</div>
               <h4>No conversations yet</h4>
               <p>
                 When you match with someone, you can start chatting here.
@@ -494,9 +671,14 @@ export default function Messages() {
         </aside>
 
         <main className="chat-panel">
-          {!activeConversation ? (
+          {callCredentials ? (
+            <CallInterface
+              call={callCredentials}
+              onEnd={() => setCallCredentials(null)}
+            />
+          ) : !activeConversation ? (
             <div className="chat-welcome">
-              <div className="chat-welcome-icon">♡</div>
+              <div className="chat-welcome-icon">â™¡</div>
               <h3>Your conversations</h3>
               <p>
                 Select someone from the list to start chatting.
@@ -537,6 +719,24 @@ export default function Messages() {
                   </div>
                 </div>
 
+                <div className="chat-call-actions">
+                  <button
+                    type="button"
+                    onClick={() => void startCall('VOICE')}
+                    disabled={callBusy || !!outgoingCall || !!callCredentials || !!incomingCall}
+                    title="Start voice call"
+                  >
+                    Voice call
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void startCall('VIDEO')}
+                    disabled={callBusy || !!outgoingCall || !!callCredentials || !!incomingCall}
+                    title="Start video call"
+                  >
+                    Video call
+                  </button>
+                </div>
                 <div className="chat-credit">
                   {credits !== null
                     ? `${credits} credits remaining`
@@ -551,7 +751,7 @@ export default function Messages() {
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="chat-first-message">
-                    <span>♡</span>
+                    <span>â™¡</span>
                     <h4>Start a conversation</h4>
                     <p>
                       Send a friendly message to{' '}
@@ -606,7 +806,7 @@ export default function Messages() {
                   }
                 >
                   {sending ? 'Sending...' : 'Send'}
-                  <span>➤</span>
+                  <span>âž¤</span>
                 </button>
               </form>
 
@@ -620,3 +820,9 @@ export default function Messages() {
     </section>
   )
 }
+
+
+
+
+
+
