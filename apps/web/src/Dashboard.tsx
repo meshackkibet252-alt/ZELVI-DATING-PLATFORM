@@ -3,6 +3,7 @@ import { useAuth } from './lib/AuthContext'
 import { apiRequest } from './lib/api'
 import ProfileSetup from './ProfileSetup'
 import Messages from './Messages'
+import Settings from './Settings'
 import './Dashboard.css'
 type DashboardSection =
   | 'overview'
@@ -754,19 +755,7 @@ function Dashboard() {
             )}
           </section>
         )}
-        {activeSection === 'settings' && (
-          <section className="dashboard-placeholder">
-            <span className="panel-eyebrow">COMING UP</span>
-            <h1>Account settings</h1>
-            <p>
-              This section will be connected to your ZELVI
-              account features as we build them.
-            </p>
-            <button onClick={() => setActiveSection('overview')}>
-              ← Back to overview
-            </button>
-          </section>
-        )}
+        {activeSection === 'settings' && <Settings />}
         <footer className="dashboard-footer">
           <span>© 2026 ZELVI. All rights reserved.</span>
           <span>Find your people.</span>
@@ -776,6 +765,7 @@ function Dashboard() {
   )
 }
 export default Dashboard
+
 
 
 
