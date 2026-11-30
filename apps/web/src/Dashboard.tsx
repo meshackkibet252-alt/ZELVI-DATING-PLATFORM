@@ -2,6 +2,7 @@
 import { useAuth } from './lib/AuthContext'
 import { apiRequest } from './lib/api'
 import ProfileSetup from './ProfileSetup'
+import Messages from './Messages'
 import './Dashboard.css'
 type DashboardSection =
   | 'overview'
@@ -613,13 +614,12 @@ function Dashboard() {
         {activeSection === 'profile' && (
           <ProfileSetup />
         )}
-        {(activeSection === 'messages' ||
-          activeSection === 'connections' ||
+        {activeSection === 'messages' && <Messages />}
+        {(activeSection === 'connections' ||
           activeSection === 'settings') && (
           <section className="dashboard-placeholder">
             <span className="panel-eyebrow">COMING UP</span>
             <h1>
-              {activeSection === 'messages' && 'Your messages'}
               {activeSection === 'connections' && 'Your connections'}
               {activeSection === 'settings' && 'Account settings'}
             </h1>
@@ -641,3 +641,5 @@ function Dashboard() {
   )
 }
 export default Dashboard
+
+

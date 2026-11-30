@@ -15,6 +15,8 @@ export function configureSocket(app: FastifyInstance) {
       origin: [
         'http://localhost:5173',
         'https://zelvi-dating-platform.vercel.app',
+        'https://zelvi.name.ng',
+        'https://www.zelvi.name.ng',
       ],
       methods: ['GET', 'POST'],
       credentials: true,
