@@ -1,10 +1,8 @@
-
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useAuth } from './lib/AuthContext'
 import { apiRequest } from './lib/api'
 import ProfileSetup from './ProfileSetup'
 import './Dashboard.css'
-
 type DashboardSection =
   | 'overview'
   | 'discover'
@@ -13,9 +11,8 @@ type DashboardSection =
   | 'connections'
   | 'profile'
   | 'settings'
-
 type RelationshipIntent = 'DATING' | 'FRIENDSHIP'
-
+type IntentFilter = 'ALL' | RelationshipIntent
 type DiscoveryProfile = {
   id: string
   displayName: string
@@ -34,36 +31,57 @@ type DiscoveryProfile = {
     isPrimary: boolean
   } | null
 }
-
 type DiscoveryResponse =
   | DiscoveryProfile[]
   | { profiles?: DiscoveryProfile[] }
-
 type LikeResponse = {
   liked: boolean
   matched: boolean
   message?: string
 }
-
-type IntentFilter = 'ALL' | RelationshipIntent
-
+type LikeProfile = {
+  id: string
+  displayName: string
+  country: string | null
+  countryCode: string | null
+  city: string | null
+  photos: {
+    id: string
+    secureUrl: string
+  }[]
+}
+type LikeItem = {
+  id: string
+  intent: RelationshipIntent
+  createdAt: string
+  matched: boolean
+  profile: LikeProfile
+}
+type LikesResponse = {
+  received: LikeItem[]
+  sent: LikeItem[]
+  counts: {
+    received: number
+    sent: number
+  }
+}
 function Dashboard() {
   const { user, profile, logout } = useAuth()
-
   const [activeSection, setActiveSection] =
     useState<DashboardSection>('overview')
-
   const [profiles, setProfiles] = useState<DiscoveryProfile[]>([])
+  const [receivedLikes, setReceivedLikes] = useState<LikeItem[]>([])
+  const [sentLikes, setSentLikes] = useState<LikeItem[]>([])
+  const [likesTab, setLikesTab] = useState<'received' | 'sent'>('received')
+  const [loadingLikes, setLoadingLikes] = useState(false)
+  const [likesError, setLikesError] = useState('')
   const [selectedIntent, setSelectedIntent] =
     useState<IntentFilter>('ALL')
-
   const [loadingProfiles, setLoadingProfiles] = useState(false)
   const [discoveryError, setDiscoveryError] = useState('')
   const [likingProfile, setLikingProfile] = useState<string | null>(null)
   const [discoveryMessage, setDiscoveryMessage] = useState('')
-
   const displayName = profile?.displayName || user?.email || 'Member'
-
   const navigation: {
     id: DashboardSection
     label: string
@@ -75,31 +93,22 @@ function Dashboard() {
     { id: 'messages', label: 'Messages', icon: '✉' },
     { id: 'connections', label: 'Connections', icon: '♧' },
   ]
-
   useEffect(() => {
     if (activeSection !== 'discover') return
-
     let cancelled = false
-
     async function loadProfiles() {
       setLoadingProfiles(true)
       setDiscoveryError('')
       setDiscoveryMessage('')
-
       try {
         const query =
-          selectedIntent === 'ALL'
-            ? ''
-            : `?intent=${selectedIntent}`
-
+          selectedIntent === 'ALL' ? '' : `?intent=${selectedIntent}`
         const response = await apiRequest<DiscoveryResponse>(
           `/api/discovery/profiles${query}`,
         )
-
         const loadedProfiles = Array.isArray(response)
           ? response
           : response.profiles || []
-
         if (!cancelled) {
           setProfiles(loadedProfiles)
         }
@@ -117,24 +126,52 @@ function Dashboard() {
         }
       }
     }
-
     void loadProfiles()
-
     return () => {
       cancelled = true
     }
   }, [activeSection, selectedIntent])
-
+  useEffect(() => {
+    if (activeSection !== 'likes') return
+    let cancelled = false
+    async function loadLikes() {
+      setLoadingLikes(true)
+      setLikesError('')
+      try {
+        const response = await apiRequest<LikesResponse>(
+          '/api/matching/likes',
+        )
+        if (!cancelled) {
+          setReceivedLikes(response.received || [])
+          setSentLikes(response.sent || [])
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLikesError(
+            error instanceof Error
+              ? error.message
+              : 'Unable to load likes.',
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingLikes(false)
+        }
+      }
+    }
+    void loadLikes()
+    return () => {
+      cancelled = true
+    }
+  }, [activeSection])
   async function handleLike(
     member: DiscoveryProfile,
     intent: RelationshipIntent,
   ) {
     if (likingProfile) return
-
     setLikingProfile(member.id)
     setDiscoveryError('')
     setDiscoveryMessage('')
-
     try {
       const response = await apiRequest<LikeResponse>(
         '/api/matching/like',
@@ -146,11 +183,9 @@ function Dashboard() {
           }),
         },
       )
-
       setProfiles(current =>
         current.filter(item => item.id !== member.id),
       )
-
       setDiscoveryMessage(
         response.matched
           ? `It's a match! You and ${member.displayName} liked each other.`
@@ -166,14 +201,14 @@ function Dashboard() {
       setLikingProfile(null)
     }
   }
-
+  const currentLikes =
+    likesTab === 'received' ? receivedLikes : sentLikes
   return (
     <main className="zelvi-dashboard">
       <aside className="dashboard-sidebar">
         <a className="dashboard-logo" href="#">
           ZELVI<span>.</span>
         </a>
-
         <div className="sidebar-profile">
           <div className="profile-avatar">
             {displayName.charAt(0).toUpperCase()}
@@ -183,9 +218,7 @@ function Dashboard() {
             <span>Member account</span>
           </div>
         </div>
-
         <span className="sidebar-heading">MENU</span>
-
         <nav className="dashboard-navigation">
           {navigation.map(item => (
             <button
@@ -198,10 +231,8 @@ function Dashboard() {
             </button>
           ))}
         </nav>
-
         <div className="sidebar-bottom">
           <span className="sidebar-heading">ACCOUNT</span>
-
           <button
             className={activeSection === 'profile' ? 'active' : ''}
             onClick={() => setActiveSection('profile')}
@@ -209,7 +240,6 @@ function Dashboard() {
             <span>♙</span>
             My profile
           </button>
-
           <button
             className={activeSection === 'settings' ? 'active' : ''}
             onClick={() => setActiveSection('settings')}
@@ -217,14 +247,12 @@ function Dashboard() {
             <span>⚙</span>
             Settings
           </button>
-
           <button className="logout-button" onClick={logout}>
-            <span>↗</span>
+            <span>⇥</span>
             Log out
           </button>
         </div>
       </aside>
-
       <section className="dashboard-main">
         <header className="dashboard-topbar">
           <div>
@@ -237,10 +265,13 @@ function Dashboard() {
                 : navigation.find(item => item.id === activeSection)?.label ||
                   (activeSection === 'profile'
                     ? 'My profile'
-                    : 'Settings')}
+                    : activeSection === 'settings'
+                      ? 'Settings'
+                      : activeSection === 'connections'
+                        ? 'Your connections'
+                        : 'Your messages')}
             </h2>
           </div>
-
           <div className="topbar-actions">
             <button
               className="notification-button"
@@ -249,13 +280,11 @@ function Dashboard() {
               ♧
               <span />
             </button>
-
             <div className="topbar-avatar">
               {displayName.charAt(0).toUpperCase()}
             </div>
           </div>
         </header>
-
         {activeSection === 'overview' && (
           <>
             <section className="dashboard-welcome-card">
@@ -270,19 +299,16 @@ function Dashboard() {
                   Discover people <span>→</span>
                 </button>
               </div>
-
               <div className="welcome-decoration">♡</div>
             </section>
-
             <section className="dashboard-stats">
               <article>
                 <span className="stat-icon">♡</span>
                 <div>
-                  <strong>—</strong>
+                  <strong>{receivedLikes.length}</strong>
                   <span>Likes received</span>
                 </div>
               </article>
-
               <article>
                 <span className="stat-icon">✉</span>
                 <div>
@@ -290,7 +316,6 @@ function Dashboard() {
                   <span>Messages</span>
                 </div>
               </article>
-
               <article>
                 <span className="stat-icon">♧</span>
                 <div>
@@ -299,7 +324,6 @@ function Dashboard() {
                 </div>
               </article>
             </section>
-
             <section className="dashboard-content-grid">
               <article className="dashboard-panel profile-completion">
                 <div className="panel-heading">
@@ -309,21 +333,17 @@ function Dashboard() {
                   </div>
                   <span className="completion-icon">✦</span>
                 </div>
-
                 <p>
                   Give people a chance to discover the person
                   behind your profile.
                 </p>
-
                 <div className="completion-track">
                   <span />
                 </div>
-
                 <button onClick={() => setActiveSection('profile')}>
                   Complete profile →
                 </button>
               </article>
-
               <article className="dashboard-panel getting-started">
                 <span className="panel-eyebrow">YOUR NEXT STEP</span>
                 <h3>Make your first connection.</h3>
@@ -336,7 +356,6 @@ function Dashboard() {
                 </button>
               </article>
             </section>
-
             <section className="dashboard-bottom-panel">
               <span className="panel-eyebrow">
                 A WORLD OF POSSIBILITIES
@@ -349,7 +368,6 @@ function Dashboard() {
             </section>
           </>
         )}
-
         {activeSection === 'discover' && (
           <section className="discovery-section">
             <div className="discovery-heading">
@@ -362,7 +380,6 @@ function Dashboard() {
                 </p>
               </div>
             </div>
-
             <div className="discovery-filters">
               <button
                 className={selectedIntent === 'ALL' ? 'active' : ''}
@@ -370,14 +387,12 @@ function Dashboard() {
               >
                 Everyone
               </button>
-
               <button
                 className={selectedIntent === 'DATING' ? 'active' : ''}
                 onClick={() => setSelectedIntent('DATING')}
               >
                 ♡ Dating
               </button>
-
               <button
                 className={selectedIntent === 'FRIENDSHIP' ? 'active' : ''}
                 onClick={() => setSelectedIntent('FRIENDSHIP')}
@@ -385,7 +400,6 @@ function Dashboard() {
                 ♧ Friendship
               </button>
             </div>
-
             {discoveryMessage && (
               <div className="discovery-success" role="status">
                 {discoveryMessage}
@@ -397,7 +411,6 @@ function Dashboard() {
                 </button>
               </div>
             )}
-
             {discoveryError && (
               <div className="discovery-error" role="alert">
                 {discoveryError}
@@ -409,7 +422,6 @@ function Dashboard() {
                 </button>
               </div>
             )}
-
             {loadingProfiles && (
               <div className="discovery-state">
                 <div className="discovery-spinner" />
@@ -417,7 +429,6 @@ function Dashboard() {
                 <p>Please wait while we load compatible profiles.</p>
               </div>
             )}
-
             {!loadingProfiles && !discoveryError && profiles.length === 0 && (
               <div className="discovery-state">
                 <div className="discovery-empty-icon">♡</div>
@@ -434,7 +445,6 @@ function Dashboard() {
                 </button>
               </div>
             )}
-
             {!loadingProfiles && profiles.length > 0 && (
               <div className="discovery-grid">
                 {profiles.map(member => (
@@ -451,15 +461,12 @@ function Dashboard() {
                           {member.displayName.charAt(0).toUpperCase()}
                         </div>
                       )}
-
                       <span className="discovery-age">
                         {member.age}
                       </span>
                     </div>
-
                     <div className="discovery-card-content">
                       <h3>{member.displayName}</h3>
-
                       {(member.city || member.country) && (
                         <p className="discovery-location">
                           <span>⌖</span>
@@ -468,11 +475,9 @@ function Dashboard() {
                             .join(', ')}
                         </p>
                       )}
-
                       {member.bio && (
                         <p className="discovery-bio">{member.bio}</p>
                       )}
-
                       {member.interests.length > 0 && (
                         <div className="discovery-interests">
                           {member.interests.slice(0, 5).map(interest => (
@@ -480,7 +485,6 @@ function Dashboard() {
                           ))}
                         </div>
                       )}
-
                       <div className="discovery-actions">
                         {member.compatibleIntents.includes('DATING') && (
                           <button
@@ -493,7 +497,6 @@ function Dashboard() {
                               : '♡ Like'}
                           </button>
                         )}
-
                         {member.compatibleIntents.includes('FRIENDSHIP') && (
                           <button
                             className="discovery-friend-button"
@@ -511,32 +514,124 @@ function Dashboard() {
             )}
           </section>
         )}
-
+        {activeSection === 'likes' && (
+          <section className="discovery-section">
+            <div className="discovery-heading">
+              <div>
+                <span className="panel-eyebrow">YOUR CONNECTIONS</span>
+                <h1>Your likes</h1>
+                <p>
+                  See who likes you and the people you have liked.
+                </p>
+              </div>
+            </div>
+            <div className="discovery-filters">
+              <button
+                className={likesTab === 'received' ? 'active' : ''}
+                onClick={() => setLikesTab('received')}
+              >
+                Received ({receivedLikes.length})
+              </button>
+              <button
+                className={likesTab === 'sent' ? 'active' : ''}
+                onClick={() => setLikesTab('sent')}
+              >
+                Sent ({sentLikes.length})
+              </button>
+            </div>
+            {loadingLikes && (
+              <div className="discovery-state">
+                <div className="discovery-spinner" />
+                <h3>Loading likes...</h3>
+              </div>
+            )}
+            {likesError && (
+              <div className="discovery-error" role="alert">
+                {likesError}
+              </div>
+            )}
+            {!loadingLikes && !likesError && currentLikes.length === 0 && (
+              <div className="discovery-state">
+                <div className="discovery-empty-icon">♡</div>
+                <h3>
+                  {likesTab === 'received'
+                    ? 'No likes received yet'
+                    : 'You have not liked anyone yet'}
+                </h3>
+                <p>
+                  {likesTab === 'received'
+                    ? 'When someone likes your profile, they will appear here.'
+                    : 'Discover people and send them a like.'}
+                </p>
+                <button
+                  className="discovery-retry-button"
+                  onClick={() => setActiveSection('discover')}
+                >
+                  Discover people
+                </button>
+              </div>
+            )}
+            {!loadingLikes && !likesError && currentLikes.length > 0 && (
+              <div className="discovery-grid">
+                {currentLikes.map(item => (
+                  <article className="discovery-card" key={item.id}>
+                    <div className="discovery-photo">
+                      {item.profile.photos?.[0]?.secureUrl ? (
+                        <img
+                          src={item.profile.photos[0].secureUrl}
+                          alt={item.profile.displayName}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="discovery-photo-placeholder">
+                          {item.profile.displayName.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="discovery-card-content">
+                      <h3>{item.profile.displayName}</h3>
+                      <p className="discovery-location">
+                        {[item.profile.city, item.profile.country]
+                          .filter(Boolean)
+                          .join(', ') || 'Location not provided'}
+                      </p>
+                      <p>
+                        {item.intent === 'DATING' ? '♡ Dating' : '♧ Friendship'}
+                      </p>
+                      {item.matched && (
+                        <div className="discovery-success">
+                          It's a match!
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         {activeSection === 'profile' && (
           <ProfileSetup />
         )}
-
-        {activeSection !== 'overview' &&
-          activeSection !== 'discover' &&
-          activeSection !== 'profile' && (
-            <section className="dashboard-placeholder">
-              <span className="panel-eyebrow">COMING UP</span>
-              <h1>
-                {activeSection === 'likes' && 'Your likes'}
-                {activeSection === 'messages' && 'Your messages'}
-                {activeSection === 'connections' && 'Your connections'}
-                {activeSection === 'settings' && 'Account settings'}
-              </h1>
-              <p>
-                This section will be connected to your ZELVI
-                account features as we build them.
-              </p>
-              <button onClick={() => setActiveSection('overview')}>
-                ← Back to overview
-              </button>
-            </section>
-          )}
-
+        {(activeSection === 'messages' ||
+          activeSection === 'connections' ||
+          activeSection === 'settings') && (
+          <section className="dashboard-placeholder">
+            <span className="panel-eyebrow">COMING UP</span>
+            <h1>
+              {activeSection === 'messages' && 'Your messages'}
+              {activeSection === 'connections' && 'Your connections'}
+              {activeSection === 'settings' && 'Account settings'}
+            </h1>
+            <p>
+              This section will be connected to your ZELVI
+              account features as we build them.
+            </p>
+            <button onClick={() => setActiveSection('overview')}>
+              ← Back to overview
+            </button>
+          </section>
+        )}
         <footer className="dashboard-footer">
           <span>© 2026 ZELVI. All rights reserved.</span>
           <span>Find your people.</span>
@@ -545,5 +640,4 @@ function Dashboard() {
     </main>
   )
 }
-
 export default Dashboard

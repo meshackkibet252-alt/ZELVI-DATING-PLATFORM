@@ -1,4 +1,4 @@
-
+﻿
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { prisma } from './database.js'
@@ -307,7 +307,162 @@ export async function registerMatchingRoutes(app: FastifyInstance) {
     }
   })
 
-  // List the authenticated user's matches.
+  // Get likes received and likes sent.
+  app.get('/api/matching/likes', async (request, reply) => {
+    try {
+      await request.jwtVerify()
+      const userId = getAuthenticatedUserId(request)
+      if (!userId) {
+        return reply.code(401).send({ error: 'Authentication required' })
+      }
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        include: { profile: true },
+      })
+      if (
+        !user ||
+        user.status !== 'ACTIVE' ||
+        !user.emailVerifiedAt ||
+        !user.profile
+      ) {
+        return reply.code(403).send({
+          error: 'An active, verified account with a profile is required',
+        })
+      }
+      const profileId = user.profile.id
+      const [receivedLikes, sentLikes, matches, blocks] =
+        await Promise.all([
+          prisma.profileLike.findMany({
+            where: { toProfileId: profileId },
+            include: {
+              fromProfile: {
+                select: {
+                  id: true,
+                  displayName: true,
+                  country: true,
+                  countryCode: true,
+                  city: true,
+                  photos: {
+                    where: { visibility: 'PUBLIC' },
+                    orderBy: [
+                      { isPrimary: 'desc' },
+                      { createdAt: 'asc' },
+                    ],
+                    take: 1,
+                    select: {
+                      id: true,
+                      secureUrl: true,
+                    },
+                  },
+                },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          }),
+          prisma.profileLike.findMany({
+            where: { fromProfileId: profileId },
+            include: {
+              toProfile: {
+                select: {
+                  id: true,
+                  displayName: true,
+                  country: true,
+                  countryCode: true,
+                  city: true,
+                  photos: {
+                    where: { visibility: 'PUBLIC' },
+                    orderBy: [
+                      { isPrimary: 'desc' },
+                      { createdAt: 'asc' },
+                    ],
+                    take: 1,
+                    select: {
+                      id: true,
+                      secureUrl: true,
+                    },
+                  },
+                },
+              },
+            },
+            orderBy: { createdAt: 'desc' },
+          }),
+          prisma.match.findMany({
+            where: {
+              OR: [
+                { profileAId: profileId },
+                { profileBId: profileId },
+              ],
+            },
+            select: {
+              profileAId: true,
+              profileBId: true,
+            },
+          }),
+          prisma.profileBlock.findMany({
+            where: {
+              OR: [
+                { blockerProfileId: profileId },
+                { blockedProfileId: profileId },
+              ],
+            },
+            select: {
+              blockerProfileId: true,
+              blockedProfileId: true,
+            },
+          }),
+        ])
+      const matchedProfileIds = new Set(
+        matches.map((match) =>
+          match.profileAId === profileId
+            ? match.profileBId
+            : match.profileAId,
+        ),
+      )
+      const blockedProfileIds = new Set(
+        blocks.map((block) =>
+          block.blockerProfileId === profileId
+            ? block.blockedProfileId
+            : block.blockerProfileId,
+        ),
+      )
+      const received = receivedLikes
+        .filter((like) => !blockedProfileIds.has(like.fromProfileId))
+        .map((like) => ({
+          id: like.id,
+          intent: like.intent,
+          createdAt: like.createdAt,
+          matched: matchedProfileIds.has(like.fromProfileId),
+          profile: like.fromProfile,
+        }))
+      const sent = sentLikes
+        .filter((like) => !blockedProfileIds.has(like.toProfileId))
+        .map((like) => ({
+          id: like.id,
+          intent: like.intent,
+          createdAt: like.createdAt,
+          matched: matchedProfileIds.has(like.toProfileId),
+          profile: like.toProfile,
+        }))
+      return reply.send({
+        received,
+        sent,
+        counts: {
+          received: received.length,
+          sent: sent.length,
+        },
+      })
+    } catch (error: any) {
+      if (error?.statusCode === 401) {
+        return reply.code(401).send({
+          error: 'Invalid or expired authentication token',
+        })
+      }
+      request.log.error(error)
+      return reply.code(500).send({
+        error: 'Unable to load likes',
+      })
+    }
+  })  // List the authenticated user's matches.
   app.get('/api/matching/matches', async (request, reply) => {
     try {
       await request.jwtVerify()
@@ -497,3 +652,4 @@ export async function registerMatchingRoutes(app: FastifyInstance) {
     }
   })
 }
+
