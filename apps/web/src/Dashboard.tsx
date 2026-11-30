@@ -66,6 +66,27 @@ type LikesResponse = {
     sent: number
   }
 }
+type MatchProfile = {
+  id: string
+  displayName: string
+  country: string | null
+  countryCode: string | null
+  city: string | null
+  photos: {
+    id: string
+    secureUrl: string
+  }[]
+}
+type MatchItem = {
+  id: string
+  intent: RelationshipIntent
+  createdAt: string
+  profile: MatchProfile
+}
+type MatchesResponse = {
+  matches: MatchItem[]
+  count: number
+}
 function Dashboard() {
   const { user, profile, logout } = useAuth()
   const [activeSection, setActiveSection] =
@@ -76,6 +97,9 @@ function Dashboard() {
   const [likesTab, setLikesTab] = useState<'received' | 'sent'>('received')
   const [loadingLikes, setLoadingLikes] = useState(false)
   const [likesError, setLikesError] = useState('')
+  const [matches, setMatches] = useState<MatchItem[]>([])
+  const [loadingMatches, setLoadingMatches] = useState(false)
+  const [matchesError, setMatchesError] = useState('')
   const [selectedIntent, setSelectedIntent] =
     useState<IntentFilter>('ALL')
   const [loadingProfiles, setLoadingProfiles] = useState(false)
@@ -161,6 +185,38 @@ function Dashboard() {
       }
     }
     void loadLikes()
+    return () => {
+      cancelled = true
+    }
+  }, [activeSection])
+  useEffect(() => {
+    if (activeSection !== 'connections') return
+    let cancelled = false
+    async function loadMatches() {
+      setLoadingMatches(true)
+      setMatchesError('')
+      try {
+        const response = await apiRequest<MatchesResponse>(
+          '/api/matching/matches',
+        )
+        if (!cancelled) {
+          setMatches(response.matches || [])
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setMatchesError(
+            error instanceof Error
+              ? error.message
+              : 'Unable to load your connections.',
+          )
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingMatches(false)
+        }
+      }
+    }
+    void loadMatches()
     return () => {
       cancelled = true
     }
@@ -615,14 +671,93 @@ function Dashboard() {
           <ProfileSetup />
         )}
         {activeSection === 'messages' && <Messages />}
-        {(activeSection === 'connections' ||
-          activeSection === 'settings') && (
+        {activeSection === 'connections' && (
+          <section className="discovery-section">
+            <div className="discovery-heading">
+              <div>
+                <span className="panel-eyebrow">PEOPLE WHO CHOSE YOU TOO</span>
+                <h1>Your connections</h1>
+                <p>
+                  Your mutual likes and meaningful connections are all here.
+                </p>
+              </div>
+            </div>
+            {loadingMatches && (
+              <div className="discovery-state">
+                <div className="discovery-spinner" />
+                <h3>Loading your connections...</h3>
+              </div>
+            )}
+            {matchesError && (
+              <div className="discovery-error" role="alert">
+                {matchesError}
+              </div>
+            )}
+            {!loadingMatches && !matchesError && matches.length === 0 && (
+              <div className="discovery-state">
+                <div className="discovery-empty-icon">♧</div>
+                <h3>No connections yet</h3>
+                <p>
+                  When someone you like likes you back, your match will appear here.
+                </p>
+                <button
+                  className="discovery-retry-button"
+                  onClick={() => setActiveSection('discover')}
+                >
+                  Discover people
+                </button>
+              </div>
+            )}
+            {!loadingMatches && matches.length > 0 && (
+              <div className="discovery-grid">
+                {matches.map(match => (
+                  <article className="discovery-card" key={match.id}>
+                    <div className="discovery-photo">
+                      {match.profile.photos?.[0]?.secureUrl ? (
+                        <img
+                          src={match.profile.photos[0].secureUrl}
+                          alt={`${match.profile.displayName}'s profile`}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="discovery-photo-placeholder">
+                          {match.profile.displayName.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="discovery-card-content">
+                      <h3>{match.profile.displayName}</h3>
+                      <p className="discovery-location">
+                        <span>⌖</span>
+                        {[match.profile.city, match.profile.country]
+                          .filter(Boolean)
+                          .join(', ') || 'Location not provided'}
+                      </p>
+                      <p>
+                        {match.intent === 'DATING' ? '♡ Dating match' : '♧ Friendship match'}
+                      </p>
+                      <p className="discovery-location">
+                        Connected {new Date(match.createdAt).toLocaleDateString()}
+                      </p>
+                      <div className="discovery-actions">
+                        <button
+                          className="discovery-like-button"
+                          onClick={() => setActiveSection('messages')}
+                        >
+                          ✉ Send a message
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+        {activeSection === 'settings' && (
           <section className="dashboard-placeholder">
             <span className="panel-eyebrow">COMING UP</span>
-            <h1>
-              {activeSection === 'connections' && 'Your connections'}
-              {activeSection === 'settings' && 'Account settings'}
-            </h1>
+            <h1>Account settings</h1>
             <p>
               This section will be connected to your ZELVI
               account features as we build them.
@@ -641,5 +776,8 @@ function Dashboard() {
   )
 }
 export default Dashboard
+
+
+
 
 
